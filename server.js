@@ -230,3 +230,126 @@ app.post('/api/posts', (req, res) => {
 
 app.delete('/api/posts/:id', (req, res) => {
     if (req.body.password !== ADMIN_PASS) return res.status(401).json({ error: 'অনুমতি নেই' });
+
+
+-
+
+#### ২. `public/index.html` (পুরো সার্কুলার পড়ার জন্য রিডার মোডাল যুক্ত করা হয়েছে)
+GitHub-এ `public/index.html` ওপেন করে **`Ctrl + A` -> `Delete`** দিয়ে আগের সব লেখা মুছে নিচের কোডটি পেস্ট করে **Commit changes** দিন:
+
+```html
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>বাংলাদেশ ট্রেনিং ও জব পোর্টাল | সরকারি, এনজিও ও প্রাইভেট সার্কুলার</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <span class="logo">🇧🇩 <b>BD</b> Skill & Job Portal</span>
+            <div class="nav-actions">
+                <button class="saved-toggle-btn" onclick="toggleSavedView()" id="savedViewBtn">❤️ সেভ করা (<span id="savedCount">0</span>)</button>
+                <button class="admin-login-btn" onclick="openAdminModal()" id="adminBtn">🔐 অ্যাডমিন</button>
+            </div>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <div class="hero-content">
+            <h1>দেশের সকল সরকারি, এনজিও ও প্রাইভেট ট্রেনিং সার্কুলার এক ঠিকানায়</h1>
+            <p>AI বটের মাধ্যমে সংগৃহীত বিস্তারিত প্রশিক্ষণ ও চাকরির বিজ্ঞপ্তি পড়ুন এবং সরাসরি আবেদন করুন</p>
+            
+            <div class="hero-stats">
+                <div class="stat-pill">📚 মোট সার্কুলার: <b id="totalCount">0</b>টি</div>
+                <div class="stat-pill">🏛️ সরকারি ট্রেনিং: <b id="govtCount">0</b>টি</div>
+                <div class="stat-pill">💼 চাকরি ও আইটি: <b id="jobCount">0</b>টি</div>
+            </div>
+
+            <div id="adminControls" class="admin-bar hidden">
+                <button id="botBtn" class="bot-btn" onclick="triggerBot()">🤖 AI বট দিয়ে নতুন সার্কুলার আনুন</button>
+                <button class="add-btn" onclick="toggleForm()">➕ নিজে সার্কুলার লিখুন</button>
+                <button class="logout-admin-btn" onclick="adminLogout()">লগআউট</button>
+            </div>
+            <p id="botStatus" class="bot-status"></p>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- অ্যাডমিন ম্যানুয়াল পোস্ট ফর্ম -->
+        <div id="postForm" class="post-form hidden">
+            <h3>✍️ নতুন ট্রেনিং বা চাকরির সার্কুলার লিখুন</h3>
+            <input type="text" id="title" placeholder="সার্কুলারের শিরোনাম লিখুন...">
+            <div class="form-grid">
+                <select id="category">
+                    <option value="সরকারি ট্রেনিং">🏛️ সরকারি ট্রেনিং</option>
+                    <option value="ফ্রি আইটি ও জব">💻 ফ্রি আইটি ও জব</option>
+                    <option value="চাকরি">💼 চাকরি</option>
+                    <option value="কারিগরি প্রশিক্ষণ">🛠️ কারিগরি প্রশিক্ষণ</option>
+                </select>
+                <input type="text" id="organization" placeholder="প্রতিষ্ঠানের নাম">
+                <input type="text" id="location" placeholder="জেলা / স্থান">
+                <input type="text" id="deadline" placeholder="আবেদনের শেষ সময়">
+                <input type="url" id="link" placeholder="অফিসিয়াল লিংক (https://...)">
+            </div>
+            <textarea id="fullDetails" rows="5" placeholder="এখানে পুরো সার্কুলারটি বিস্তারিত লিখুন (যোগ্যতা, সুবিধা, আবেদনের নিয়ম)..."></textarea>
+            <button class="submit-btn" onclick="addManualPost()">পাবলিশ করুন</button>
+        </div>
+
+        <!-- সার্চ এবং ফিল্টার -->
+        <div class="search-section">
+            <input type="text" id="searchInput" placeholder="🔍 কোর্সের নাম, জেলা বা প্রতিষ্ঠান লিখে খুঁজুন..." oninput="filterPosts()">
+            <select id="categoryFilter" onchange="filterPosts()">
+                <option value="all">সকল ক্যাটাগরি</option>
+                <option value="সরকারি ট্রেনিং">🏛️ সরকারি ট্রেনিং</option>
+                <option value="ফ্রি আইটি ও জব">💻 ফ্রি আইটি ও জব</option>
+                <option value="চাকরি">💼 চাকরি</option>
+                <option value="কারিগরি প্রশিক্ষণ">🛠️ কারিগরি প্রশিক্ষণ</option>
+            </select>
+        </div>
+
+        <!-- সার্কুলার কার্ড গ্রিড -->
+        <div id="postsContainer" class="posts-grid"></div>
+    </main>
+
+    <!-- বিস্তারিত সার্কুলার পড়ার পপ-আপ (Article Reader Modal) -->
+    <div id="articleModal" class="modal hidden" onclick="if(event.target===this) closeArticleModal()">
+        <div class="article-box">
+            <div class="article-header">
+                <span id="artCategory" class="cat-tag"></span>
+                <button class="close-art-btn" onclick="closeArticleModal()">✕ বন্ধ করুন</button>
+            </div>
+            <h2 id="artTitle"></h2>
+            <div class="art-meta">
+                <span>🏢 <b>প্রতিষ্ঠান:</b> <span id="artOrg"></span></span>
+                <span>📍 <b>স্থান:</b> <span id="artLoc"></span></span>
+                <span>⏰ <b>শেষ সময়:</b> <span id="artDeadline"></span></span>
+                <span>📅 <b>প্রকাশিত:</b> <span id="artDate"></span></span>
+            </div>
+            <div id="artBody" class="art-body"></div>
+            <div class="art-footer">
+                <a id="artLink" href="#" target="_blank" class="apply-link">🔗 মূল ওয়েবসাইটে গিয়ে আবেদন করুন ↗</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- অ্যাডমিন পাসওয়ার্ড পপ-আপ -->
+    <div id="adminModal" class="modal hidden">
+        <div class="modal-box">
+            <h3>🔐 অ্যাডমিন লগইন</h3>
+            <p>AI বট পরিচালনা ও পোস্ট করার জন্য পাসওয়ার্ড দিন</p>
+            <input type="password" id="adminPassInput" placeholder="অ্যাডমিন পাসওয়ার্ড...">
+            <div class="modal-btns">
+                <button onclick="verifyAdmin()" class="submit-btn">প্রবেশ করুন</button>
+                <button onclick="closeAdminModal()" class="cancel-btn">বাতিল</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>© ২০২৬ বাংলাদেশ ট্রেনিং ও জব পোর্টাল | AI পরিচালিত দেশের সকল সেক্টরের প্রশিক্ষণ তথ্যকেন্দ্র</p>
+    </footer>
+
+    <script src="app.js"></script>
