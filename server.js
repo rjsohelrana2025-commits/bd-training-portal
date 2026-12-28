@@ -1,211 +1,168 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const axios = require('axios');
+const cheerio = require('cheerio');
 const Parser = require('rss-parser');
 
 const app = express();
-const parser = new Parser({
-    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
-});
+const parser = new Parser();
 const PORT = process.env.PORT || 5000;
 const DB_FILE = path.join(__dirname, 'posts.json');
 const ADMIN_PASS = "12345";
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 function readPosts() {
     if (!fs.existsSync(DB_FILE)) return [];
-    try {
-        return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-    } catch {
-        return [];
-    }
+    try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { return []; }
 }
 
 function savePosts(posts) {
     fs.writeFileSync(DB_FILE, JSON.stringify(posts, null, 2));
 }
 
-async function runAutoBot() {
+// ১. AI দিয়ে কাঁচা সার্কুলারকে প্রফেশনাল বাংলা পোস্টে রূপান্তর করা
+async function processWithAI(rawTitle, rawLink, defaultCat) {
+    if (!GEMINI_API_KEY) {
+        return {
+            title: rawTitle,
+            category: defaultCat,
+            organization: 'অনলাইন সার্কুলার',
+            location: 'বাংলাদেশ',
+            deadline: 'বিজ্ঞপ্তি দেখুন'
+        };
+    }
+
+    try {
+        const prompt = `তুমি বাংলাদেশের একজন ট্রেনিং ও জব পোর্টাল এডিটর। নিচের সার্কুলার শিরোনামটি পড়ে JSON ফরম্যাটে বাংলায় তথ্য দাও। কোনো বাড়তি লেখা লিখবে না, শুধু বিশুদ্ধ JSON দেবে:
+        শিরোনাম: "${rawTitle}"
+        ফরম্যাট: {"title": "আকর্ষণীয় বাংলা শিরোনাম", "category": "সরকারি ট্রেনিং অথবা চাকরি অথবা ফ্রি আইটি ও জব", "organization": "প্রতিষ্ঠানের নাম", "location": "স্থান বা বাংলাদেশ", "deadline": "শেষ সময় বা চলমান"}`;
+
+        const response = await axios.post(
+            `https://googleapis.com{GEMINI_API_KEY}`,
+            { contents: [{ parts: [{ text: prompt }] }] }
+        );
+
+        let aiText = response.data.candidates[0].content.parts[0].text;
+        aiText = aiText.replace(/```json|```/g, '').trim();
+        return JSON.parse(aiText);
+    } catch (err) {
+        return {
+            title: rawTitle,
+            category: defaultCat,
+            organization: 'সংশ্লিষ্ট কর্তৃপক্ষ',
+            location: 'বাংলাদেশ',
+            deadline: 'চলমান'
+        };
+    }
+}
+
+// ২. লাইভ ওয়েব স্ক্র্যাপার (সরকারি ওয়েবসাইট থেকে নোটিশ সংগ্রহ)
+async function scrapeWebsites() {
+    let scrapedItems = [];
+    
+    // সরকারি নোটিশ বোর্ড স্ক্র্যাপিং উদাহরণ (যুব উন্নয়ন ও বিটাক)
+    const targetSites = [
+        { url: 'https://dyd.gov.bd', base: 'https://dyd.gov.bd', cat: 'সরকারি ট্রেনিং' },
+        { url: 'https://bitac.gov.bd', base: 'https://bitac.gov.bd', cat: 'কারিগরি প্রশিক্ষণ' }
+    ];
+
+    for (const site of targetSites) {
+        try {
+            const { data } = await axios.get(site.url, { timeout: 8000 });
+            const $ = cheerio.load(data);
+            
+            $('table tr a').slice(0, 4).each((i, el) => {
+                const text = $(el).text().trim();
+                let href = $(el).attr('href');
+                if (href && !href.startsWith('http')) href = site.base + href;
+                
+                if (text.length > 10) {
+                    scrapedItems.push({ rawTitle: text, link: href || site.url, cat: site.cat });
+                }
+            });
+        } catch (e) {
+            console.log(`Live scrape skipped for ${site.url}`);
+        }
+    }
+
+    // পাশাপাশি লাইভ জব ফিড থেকেও তথ্য আনবে
+    try {
+        const feed = await parser.parseURL('https://remotive.com');
+        feed.items.slice(0, 3).forEach(item => {
+            scrapedItems.push({ rawTitle: item.title, link: item.link, cat: 'ফ্রি আইটি ও জব' });
+        });
+    } catch (e) {}
+
+    return scrapedItems;
+}
+
+// ৩. সম্পূর্ণ অটোমেটেড AI বট ইঞ্জিন
+async function runFullAIBot() {
+    console.log('🤖 AI বট লাইভ ওয়েবসাইট স্ক্যান ও প্রসেসিং শুরু করেছে...');
     let posts = readPosts();
     let addedCount = 0;
 
-    const sources = [
-            const sources = [
-        { url: 'https://bdjobs.com', cat: 'চাকরি', org: 'Bdjobs.com' },
-        { url: 'https://weworkremotely.com', cat: 'ফ্রি আইটি ও জব', org: 'Remote Tech' },
-        { url: 'https://remotive.com', cat: 'ফ্রি আইটি ও জব', org: 'Remotive Portal' },
-        // নিচের মতো করে নতুন সোর্স যোগ করুন:
-        { url: 'https://prothomalo.com', cat: 'চাকরি', org: 'প্রথম আলো' }
-    ];
+    const rawItems = await scrapeWebsites();
 
-        { url: 'https://bdjobs.com', cat: 'চাকরি', org: 'Bdjobs.com' },
-        { url: 'https://weworkremotely.com', cat: 'ফ্রি আইটি ও জব', org: 'Remote Tech' },
-        { url: 'https://remotive.com', cat: 'ফ্রি আইটি ও জব', org: 'Remotive Portal' }
-    ];
+    for (const item of rawItems) {
+        // আগে থেকে পোস্ট করা থাকলে স্কিপ করবে
+        if (posts.some(p => p.link === item.link || p.title === item.rawTitle)) continue;
 
-    for (const src of sources) {
-        try {
-            const feed = await parser.parseURL(src.url);
-            const items = feed.items.slice(0, 6);
+        // AI দিয়ে তথ্য সাজিয়ে নেওয়া
+        const structuredData = await processWithAI(item.rawTitle, item.link, item.cat);
 
-            for (const item of items) {
-                const title = item.title.trim();
-                if (!posts.some(p => p.title === title)) {
-                    posts.unshift({
-                        id: Math.floor(Date.now() + Math.random() * 10000),
-                        title,
-                        category: src.cat,
-                        organization: item.creator || src.org,
-                        location: src.org === 'Bdjobs.com' ? 'বাংলাদেশ' : 'অনলাইন / বাংলাদেশ',
-                        deadline: 'চলমান',
-                        link: item.link,
-                        source: '🤖 AI Auto-Bot'
-                    });
-                    addedCount++;
-                }
-            }
-        } catch (error) {
-            console.log('Skipped source:', src.url);
-        }
-    }
-
-    const bdGovtTrainings = [
-        {
-                    {
-            title: 'নতুন ট্রেনিংয়ের নাম লিখুন',
-            category: 'সরকারি ট্রেনিং',
-            organization: 'প্রতিষ্ঠানের নাম',
-            location: 'গাজীপুর / সারাদেশ',
-            deadline: 'আবেদনের শেষ তারিখ',
-            link: 'https://website-link.gov.bd',
-            source: '🤖 AI Auto-Bot'
-        },
-
-            title: 'যুব উন্নয়ন অধিদপ্তর: ফ্রি কম্পিউটার, গ্রাফিক্স ও ফ্রিল্যান্সিং প্রশিক্ষণ',
-            category: 'সরকারি ট্রেনিং',
-            organization: 'যুব উন্নয়ন অধিদপ্তর (DYD)',
-            location: 'সকল জেলা কার্যালয়',
-            deadline: 'প্রতি মাসের ২৫ তারিখ',
-            link: 'https://dyd.gov.bd',
-            source: '🤖 AI Auto-Bot'
-        },
-        {
-            title: 'বিটাক (BITAC): হাতে-কলমে কারিগরি ও ইলেকট্রিক্যাল প্রশিক্ষণ (থাকা-খাওয়া ফ্রি)',
-            category: 'কারিগরি প্রশিক্ষণ',
-            organization: 'বাংলাদেশ শিল্প কারিগরি সহায়তা কেন্দ্র',
-            location: 'ঢাকা, চট্টগ্রাম, খুলনা, বগুড়া',
-            deadline: 'আসন খালি থাকা সাপেক্ষে',
-            link: 'https://bitac.gov.bd',
-            source: '🤖 AI Auto-Bot'
-        },
-        {
-            title: 'SEIP (সেইপ) প্রজেক্ট: সম্পূর্ণ ফ্রি স্কিল ডেভেলপমেন্ট ও ভাতা সুবিধাসহ প্রশিক্ষণ',
-            category: 'সরকারি ট্রেনিং',
-            organization: 'অর্থ মন্ত্রণালয় ও বিভিন্ন অ্যাসোসিয়েশন',
-            location: 'সারাদেশ',
-            deadline: 'চলমান ব্যাচ অনুযায়ী',
-            link: 'https://seip-fd.gov.bd',
-            source: '🤖 AI Auto-Bot'
-        },
-        {
-            title: 'NTVQF / NSDA: জাতীয় দক্ষতা উন্নয়ন কর্তৃপক্ষের অধীনে ফ্রি কারিগরি কোর্স',
-            category: 'কারিগরি প্রশিক্ষণ',
-            organization: 'জাতীয় দক্ষতা উন্নয়ন কর্তৃপক্ষ (NSDA)',
-            location: 'সকল বিভাগীয় ও জেলা শহর',
-            deadline: 'চলমান',
-            link: 'https://nsda.gov.bd',
-            source: '🤖 AI Auto-Bot'
-        },
-        {
-            title: 'শেখ কামাল আইটি ট্রেনিং ও ইনকিউবেশন সেন্টার: ওয়েব ও সফটওয়্যার ডেভেলপমেন্ট',
-            category: 'ফ্রি আইটি ও জব',
-            organization: 'বাংলাদেশ হাই-টেক পার্ক কর্তৃপক্ষ',
-            location: 'সংশ্লিষ্ট জেলা সেন্টার',
-            deadline: 'বিজ্ঞপ্তি অনুযায়ী',
-            link: 'https://bhtpa.gov.bd',
-            source: '🤖 AI Auto-Bot'
-        },
-        {
-            title: 'বিএমইটি (BMET): বিদেশগামী কর্মীদের জন্য কারিগরি ও ভাষা শিক্ষা প্রশিক্ষণ',
-            category: 'কারিগরি প্রশিক্ষণ',
-            organization: 'জনশক্তি কর্মসংস্থান ও প্রশিক্ষণ ব্যুরো (TTC)',
-            location: 'সকল জেলার টিটিসি (TTC)',
-            deadline: 'সারা বছর',
-            link: 'http://bmet.gov.bd',
-            source: '🤖 AI Auto-Bot'
-        }
-    ];
-
-    for (const data of bdGovtTrainings) {
-        if (!posts.some(p => p.title === data.title)) {
-            posts.unshift({ id: Math.floor(Date.now() + Math.random() * 10000), ...data });
-            addedCount++;
-        }
+        posts.unshift({
+            id: Math.floor(Date.now() + Math.random() * 10000),
+            title: structuredData.title,
+            category: structuredData.category,
+            organization: structuredData.organization,
+            location: structuredData.location,
+            deadline: structuredData.deadline,
+            link: item.link,
+            source: '🧠 Gemini AI Bot'
+        });
+        addedCount++;
     }
 
     savePosts(posts);
+    console.log(`✅ AI বট কাজ শেষ করেছে। নতুন ${addedCount}টি সার্কুলার পোস্ট হয়েছে।`);
     return addedCount;
 }
 
+// API রাউটসমূহ
 app.post('/api/admin-login', (req, res) => {
-    const { password } = req.body;
-    if (password === ADMIN_PASS) {
-        res.json({ success: true });
-    } else {
-        res.status(401).json({ error: 'ভুল অ্যাডমিন পাসওয়ার্ড!' });
-    }
+    if (req.body.password === ADMIN_PASS) res.json({ success: true });
+    else res.status(401).json({ error: 'ভুল পাসওয়ার্ড!' });
 });
 
 app.post('/api/run-bot', async (req, res) => {
-    const { password } = req.body;
-    if (password !== ADMIN_PASS) return res.status(401).json({ error: 'অনুমতি নেই' });
-
-    const newItems = await runAutoBot();
-    res.json({ message: `বট স্ক্যান সম্পন্ন! নতুন ${newItems}টি তথ্য যুক্ত হয়েছে।` });
+    if (req.body.password !== ADMIN_PASS) return res.status(401).json({ error: 'অনুমতি নেই' });
+    const count = await runFullAIBot();
+    res.json({ message: `🧠 AI বট স্ক্যান সম্পন্ন! নতুন ${count}টি সার্কুলার প্রসেস করে পোস্ট করা হয়েছে।` });
 });
 
-app.get('/api/posts', (req, res) => {
-    res.json(readPosts());
-});
+app.get('/api/posts', (req, res) => res.json(readPosts()));
 
 app.post('/api/posts', (req, res) => {
     const { password, title, category, organization, location, deadline, link } = req.body;
     if (password !== ADMIN_PASS) return res.status(401).json({ error: 'অনুমতি নেই' });
-    if (!title) return res.status(400).json({ error: 'শিরোনাম দিন' });
-
     const posts = readPosts();
-    const newPost = {
-        id: Date.now(),
-        title,
-        category,
-        organization,
-        location,
-        deadline,
-        link,
-        source: '✍️ Admin Post'
-    };
-    posts.unshift(newPost);
+    posts.unshift({ id: Date.now(), title, category, organization, location, deadline, link, source: '✍️ Admin' });
     savePosts(posts);
-    res.json({ id: newPost.id });
+    res.json({ success: true });
 });
 
 app.delete('/api/posts/:id', (req, res) => {
-    const { password } = req.body;
-    if (password !== ADMIN_PASS) return res.status(401).json({ error: 'অনুমতি নেই' });
-
-    let posts = readPosts();
-    posts = posts.filter(p => p.id != req.params.id);
-    savePosts(posts);
+    if (req.body.password !== ADMIN_PASS) return res.status(401).json({ error: 'অনুমতি নেই' });
+    savePosts(readPosts().filter(p => p.id != req.params.id));
     res.json({ deleted: true });
 });
 
-app.listen(PORT, async () => {
-    console.log(`Server is running on port ${PORT}`);
-    if (readPosts().length === 0) {
-        await runAutoBot();
-    }
-});
+// প্রতি ৪ ঘণ্টা পরপর AI বট নিজে থেকেই চলবে
+setInterval(runFullAIBot, 4 * 60 * 60 * 1000);
 
-setInterval(runAutoBot, 6 * 60 * 60 * 1000);
+app.listen(PORT, () => console.log(`AI Portal running on port ${PORT}`));
