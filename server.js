@@ -26,8 +26,8 @@ function savePosts(posts) {
     fs.writeFileSync(DB_FILE, JSON.stringify(posts, null, 2));
 }
 
-// ১. Gemini AI দিয়ে সরকারি, এনজিও ও প্রাইভেট নোটিশ যাচাই এবং বাংলা পোস্ট তৈরি
-async function analyzeWithAI(rawTitle, orgName, sectorType, defaultCat) {
+// ১. Gemini AI দিয়ে পুরো সার্কুলারের বিস্তারিত আর্টিকেল তৈরি করা
+async function generateFullCircularWithAI(rawTitle, orgName, sectorType, defaultCat, link) {
     const keywords = [
         'প্রশিক্ষণ', 'ট্রেনিং', 'কোর্স', 'ভর্তি', 'বৃত্তি', 'স্কলারশিপ', 'নিয়োগ', 'কর্মশালা',
         'training', 'course', 'admission', 'circular', 'fellowship', 'internship', 'bootcamp', 'skill'
@@ -37,28 +37,37 @@ async function analyzeWithAI(rawTitle, orgName, sectorType, defaultCat) {
     if (!GEMINI_API_KEY) {
         return {
             isValid: hasKeyword,
-            title: `[${sectorType}] ${rawTitle}`,
+            title: rawTitle,
             category: defaultCat,
-            organization: orgName,
+            organization: `${orgName} (${sectorType})`,
             location: 'সারাদেশ / বাংলাদেশ',
-            deadline: 'বিজ্ঞপ্তি দেখুন'
+            deadline: 'বিজ্ঞপ্তি দেখুন',
+            fullDetails: `প্রতিষ্ঠান: ${orgName}\nবিষয়: ${rawTitle}\n\nএই প্রশিক্ষণ বা নিয়োগ বিজ্ঞপ্তিটি ${orgName} কর্তৃক প্রকাশিত হয়েছে। আগ্রহী প্রার্থীদের নির্ধারিত সময়ের মধ্যে অফিসিয়াল ওয়েবসাইটের মাধ্যমে আবেদন করার জন্য অনুরোধ করা হচ্ছে।`
         };
     }
 
     try {
-        const prompt = `তুমি বাংলাদেশের সকল সেক্টরের (সরকারি, এনজিও/বেসরকারি, এবং প্রাইভেট) ট্রেনিং ও জব পোর্টালের প্রধান এডিটর।
-        নিচের বিজ্ঞপ্তিটি পড়ে দেখো এটি কোনো ট্রেনিং, স্কিল কোর্স, ইন্টার্নশিপ, ওয়ার্কশপ বা চাকরির সার্কুলার কি না।
-        বিজ্ঞপ্তি: "${rawTitle}"
+        const prompt = `তুমি বাংলাদেশের একজন দক্ষ জব ও ট্রেনিং পোর্টাল সাংবাদিক। নিচের সার্কুলারটি পড়ে একটি পূর্ণাঙ্গ, তথ্যবহুল এবং সহজবোধ্য বাংলা সার্কুলার পোস্ট তৈরি করো যাতে পাঠক সবকিছু বিস্তারিত বুঝতে পারে।
+        
+        মূল শিরোনাম: "${rawTitle}"
         প্রতিষ্ঠান: "${orgName}"
         সেক্টর: "${sectorType}"
         
-        শুধুমাত্র বিশুদ্ধ JSON ফরম্যাটে উত্তর দাও (অন্য কোনো কথা লিখবে না):
-        {"isValid": true বা false (সাধারণ বদলি, ছুটি বা অফিস আদেশ হলে false দেবে; ট্রেনিং, কোর্স, ভর্তি বা চাকরি হলে true দেবে), "title": "আকর্ষণীয় বাংলা শিরোনাম", "category": "সরকারি ট্রেনিং অথবা ফ্রি আইটি ও জব অথবা কারিগরি প্রশিক্ষণ অথবা চাকরি", "organization": "${orgName} (${sectorType})", "location": "জেলা বা সারাদেশ", "deadline": "শেষ তারিখ বা চলমান"}`;
+        শুধুমাত্র বিশুদ্ধ JSON ফরম্যাটে উত্তর দাও (বাইরে কোনো কথা লিখবে না):
+        {
+          "isValid": true বা false (সাধারণ বদলি বা ছুটি হলে false দেবে; ট্রেনিং, কোর্স, ভর্তি বা চাকরি হলে true দেবে),
+          "title": "আকর্ষণীয় ও পূর্ণাঙ্গ বাংলা শিরোনাম",
+          "category": "সরকারি ট্রেনিং অথবা ফ্রি আইটি ও জব অথবা কারিগরি প্রশিক্ষণ অথবা চাকরি",
+          "organization": "${orgName} (${sectorType})",
+          "location": "প্রশিক্ষণ বা কর্মস্থলের স্থান",
+          "deadline": "আবেদনের শেষ সময় বা চলমান",
+          "fullDetails": "এখানে ৪-৫ প্যারায় সুন্দর করে বাংলায় বিস্তারিত সার্কুলারটি লিখবে। এর মধ্যে থাকবে: ১) সংক্ষিপ্ত বিবরণ, ২) কারা আবেদন করতে পারবেন (যোগ্যতা), ৩) প্রশিক্ষণের সুবিধা বা সুযোগ-সুবিধা, এবং ৪) আবেদন করার নিয়মাবলি।"
+        }`;
 
         const response = await axios.post(
             `https://googleapis.com{GEMINI_API_KEY}`,
             { contents: [{ parts: [{ text: prompt }] }] },
-            { timeout: 12000 }
+            { timeout: 15000 }
         );
 
         let aiText = response.data.candidates[0].content.parts[0].text;
@@ -71,18 +80,18 @@ async function analyzeWithAI(rawTitle, orgName, sectorType, defaultCat) {
             category: defaultCat,
             organization: `${orgName} (${sectorType})`,
             location: 'বাংলাদেশ',
-            deadline: 'বিজ্ঞপ্তি দেখুন'
+            deadline: 'বিজ্ঞপ্তি দেখুন',
+            fullDetails: `${orgName}-এর অধীনে "${rawTitle}" শীর্ষক বিজ্ঞপ্তি প্রকাশিত হয়েছে। বিস্তারিত তথ্য ও আবেদনের নিয়মাবলি জানতে নিচের অফিসিয়াল লিংকে ভিজিট করুন।`
         };
     }
 }
 
-// ২. সরকারি, এনজিও এবং প্রাইভেট—সব সেক্টরের ওয়েবসাইট স্ক্র্যাপিং ইঞ্জিন
-async function scrapeAllThreeSectors() {
+// ২. সরকারি, এনজিও এবং প্রাইভেট ওয়েবসাইট স্ক্র্যাপিং ইঞ্জিন
+async function scrapeAllSectors() {
     let allScraped = [];
 
-    // ক) ওয়েব পেজ স্ক্র্যাপিং লিস্ট (সরকারি + এনজিও + প্রাইভেট ইনস্টিটিউট)
     const webPortals = [
-        // --- সরকারি সেক্টর (Government) ---
+        // সরকারি সেক্টর
         { url: 'https://dyd.gov.bd', base: 'https://dyd.gov.bd', org: 'যুব উন্নয়ন অধিদপ্তর', sector: 'সরকারি', cat: 'সরকারি ট্রেনিং' },
         { url: 'https://bitac.gov.bd', base: 'https://bitac.gov.bd', org: 'বিটাক (BITAC)', sector: 'সরকারি', cat: 'কারিগরি প্রশিক্ষণ' },
         { url: 'http://bmet.gov.bd', base: 'http://bmet.gov.bd', org: 'বিএমইটি (BMET)', sector: 'সরকারি', cat: 'কারিগরি প্রশিক্ষণ' },
@@ -91,14 +100,12 @@ async function scrapeAllThreeSectors() {
         { url: 'https://techedu.gov.bd', base: 'https://techedu.gov.bd', org: 'কারিগরি শিক্ষা অধিদপ্তর', sector: 'সরকারি', cat: 'কারিগরি প্রশিক্ষণ' },
         { url: 'https://dae.gov.bd', base: 'https://dae.gov.bd', org: 'কৃষি সম্প্রসারণ অধিদপ্তর', sector: 'সরকারি', cat: 'সরকারি ট্রেনিং' },
 
-        // --- এনজিও ও বেসরকারি উন্নয়ন সংস্থা (Non-Government / NGO) ---
+        // এনজিও সেক্টর
         { url: 'https://ucepbd.org', base: 'https://ucepbd.org', org: 'ইউসেপ বাংলাদেশ (UCEP)', sector: 'এনজিও', cat: 'কারিগরি প্রশিক্ষণ' },
         { url: 'https://brac.net', base: 'https://brac.net', org: 'ব্র্যাক (BRAC)', sector: 'এনজিও', cat: 'সরকারি ট্রেনিং' },
         { url: 'https://pksf.org.bd', base: 'https://pksf.org.bd', org: 'পিকেএসএফ (PKSF)', sector: 'এনজিও', cat: 'সরকারি ট্রেনিং' },
-        { url: 'https://tmss-bd.org', base: 'https://tmss-bd.org', org: 'টিএমএসএস (TMSS)', sector: 'এনজিও', cat: 'সরকারি ট্রেনিং' },
-        { url: 'https://asa.org.bd', base: 'https://asa.org.bd', org: 'আশা (ASA)', sector: 'এনজিও', cat: 'চাকরি' },
 
-        // --- প্রাইভেট সেক্টর (Private) ---
+        // প্রাইভেট সেক্টর
         { url: 'https://bitm.org.bd', base: 'https://bitm.org.bd', org: 'বেসিস বিটম (BASIS-BITM)', sector: 'প্রাইভেট', cat: 'ফ্রি আইটি ও জব' }
     ];
 
@@ -110,7 +117,7 @@ async function scrapeAllThreeSectors() {
             });
             const $ = cheerio.load(data);
 
-            $('table tbody tr a, .notice-board a, .course-title a, h3 a, h4 a, ul li a').slice(0, 8).each((i, el) => {
+            $('table tbody tr a, .notice-board a, .course-title a, h3 a, ul li a').slice(0, 6).each((i, el) => {
                 const text = $(el).text().trim().replace(/\s+/g, ' ');
                 let href = $(el).attr('href');
                 if (href && !href.startsWith('http')) {
@@ -132,65 +139,58 @@ async function scrapeAllThreeSectors() {
         }
     }
 
-    // খ) প্রাইভেট জব ও ট্রেনিং পোর্টাল RSS ফিড (Bdjobs ও রিমোট টেক)
-    const rssPortals = [
-        { url: 'https://bdjobs.com', org: 'বিডিজবস (Bdjobs)', sector: 'প্রাইভেট', cat: 'চাকরি' },
-        { url: 'https://remotive.com', org: 'রিমোটিভ টেক', sector: 'প্রাইভেট', cat: 'ফ্রি আইটি ও জব' }
-    ];
-
-    for (const rss of rssPortals) {
-        try {
-            const feed = await parser.parseURL(rss.url);
-            feed.items.slice(0, 5).forEach(item => {
-                allScraped.push({
-                    rawTitle: item.title.trim(),
-                    link: item.link,
-                    org: rss.org,
-                    sector: rss.sector,
-                    cat: rss.cat
-                });
+    // প্রাইভেট জব ফিড
+    try {
+        const feed = await parser.parseURL('https://remotive.com');
+        feed.items.slice(0, 3).forEach(item => {
+            allScraped.push({
+                rawTitle: item.title.trim(),
+                link: item.link,
+                org: 'রিমোটিভ টেক',
+                sector: 'প্রাইভেট',
+                cat: 'ফ্রি আইটি ও জব'
             });
-        } catch (e) {
-            console.log(`RSS Skipped (${rss.org})`);
-        }
-    }
+        });
+    } catch (e) {}
 
     return allScraped;
 }
 
-// ৩. প্রতি ৩০ মিনিট পরপর স্বয়ংক্রিয় AI স্ক্যান ও পোস্টিং
-async function runOmniSectorBot() {
-    console.log('🌐 সরকারি, এনজিও ও প্রাইভেট সব সেক্টরের স্ক্যান শুরু হয়েছে...');
+// ৩. প্রতি ৩০ মিনিট পরপর AI বট ইঞ্জিন
+async function runFullWriterBot() {
+    console.log('🧠 AI বট সার্কুলার সংগ্রহ ও বিস্তারিত আর্টিকেল লেখা শুরু করেছে...');
     let posts = readPosts();
     let addedCount = 0;
 
-    const rawItems = await scrapeAllThreeSectors();
+    const rawItems = await scrapeAllSectors();
 
     for (const item of rawItems) {
         if (posts.some(p => p.link === item.link || p.title === item.rawTitle)) continue;
 
-        const aiResult = await analyzeWithAI(item.rawTitle, item.org, item.sector, item.cat);
+        const aiData = await generateFullCircularWithAI(item.rawTitle, item.org, item.sector, item.cat, item.link);
 
-        if (aiResult && aiResult.isValid) {
+        if (aiData && aiData.isValid) {
             posts.unshift({
                 id: Math.floor(Date.now() + Math.random() * 100000),
-                title: aiResult.title,
-                category: aiResult.category,
-                organization: aiResult.organization,
-                location: aiResult.location,
-                deadline: aiResult.deadline,
+                title: aiData.title,
+                category: aiData.category,
+                organization: aiData.organization,
+                location: aiData.location,
+                deadline: aiData.deadline,
+                fullDetails: aiData.fullDetails,
                 link: item.link,
+                date: new Date().toLocaleDateString('bn-BD'),
                 source: `🤖 AI (${item.sector})`
             });
             addedCount++;
+            // প্রতিটি AI রিকোয়েস্টের মাঝে ১ সেকেন্ড বিরতি যাতে API লিমিট না ছাড়ায়
+            await new Promise(r => setTimeout(r, 1000));
         }
     }
 
-    // সর্বশেষ ২৫০টি পোস্ট সংরক্ষণ করবে
-    if (posts.length > 250) posts = posts.slice(0, 250);
-
+    if (posts.length > 200) posts = posts.slice(0, 200);
     savePosts(posts);
-    console.log(`✅ স্ক্যান সম্পন্ন! নতুন ${addedCount}টি সার্কুলার পোস্ট হয়েছে।`);
+    console.log(`✅ সম্পন্ন! নতুন ${addedCount}টি পূর্ণাঙ্গ সার্কুলার লেখা ও পোস্ট হয়েছে।`);
     return addedCount;
 }
 
@@ -202,28 +202,31 @@ app.post('/api/admin-login', (req, res) => {
 
 app.post('/api/run-bot', async (req, res) => {
     if (req.body.password !== ADMIN_PASS) return res.status(401).json({ error: 'অনুমতি নেই' });
-    const count = await runOmniSectorBot();
-    res.json({ message: `🌐 সরকারি, এনজিও ও প্রাইভেট সেক্টর স্ক্যান সম্পন্ন! নতুন ${count}টি সার্কুলার যুক্ত হয়েছে।` });
+    const count = await runFullWriterBot();
+    res.json({ message: `🧠 AI বট স্ক্যান সম্পন্ন! নতুন ${count}টি পূর্ণাঙ্গ সার্কুলার লিখে পোস্ট করা হয়েছে।` });
 });
 
 app.get('/api/posts', (req, res) => res.json(readPosts()));
 
 app.post('/api/posts', (req, res) => {
-    const { password, title, category, organization, location, deadline, link } = req.body;
+    const { password, title, category, organization, location, deadline, fullDetails, link } = req.body;
     if (password !== ADMIN_PASS) return res.status(401).json({ error: 'অনুমতি নেই' });
     const posts = readPosts();
-    posts.unshift({ id: Date.now(), title, category, organization, location, deadline, link, source: '✍️ Admin' });
+    posts.unshift({
+        id: Date.now(),
+        title,
+        category,
+        organization,
+        location,
+        deadline,
+        fullDetails: fullDetails || title,
+        link,
+        date: new Date().toLocaleDateString('bn-BD'),
+        source: '✍️ Admin'
+    });
     savePosts(posts);
     res.json({ success: true });
 });
 
 app.delete('/api/posts/:id', (req, res) => {
     if (req.body.password !== ADMIN_PASS) return res.status(401).json({ error: 'অনুমতি নেই' });
-    savePosts(readPosts().filter(p => p.id != req.params.id));
-    res.json({ deleted: true });
-});
-
-// ঠিক ৩০ মিনিট পরপর বট স্বয়ংক্রিয়ভাবে চলবে
-setInterval(runOmniSectorBot, 30 * 60 * 1000);
-
-app.listen(PORT, async () => {
