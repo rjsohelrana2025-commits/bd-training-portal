@@ -3,27 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>বাংলাদেশ ট্রেনিং ও জব পোর্টাল (AI Powered)</title>
+    <title>বাংলাদেশ ট্রেনিং ও জব পোর্টাল | সরকারি ও ফ্রি কোর্স</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
-        <div class="header-content">
-            <h1>🇧🇩 বাংলাদেশ ট্রেনিং ও জব পোর্টাল</h1>
-            <p>দেশের সকল সরকারি-বেসরকারি ট্রেনিং ও চাকরির খবর এক জায়গায়</p>
-            <div class="header-btns">
-                <button id="botBtn" class="bot-btn" onclick="triggerBot()">🤖 বট দিয়ে নতুন তথ্য খুঁজুন</button>
+    <nav class="navbar">
+        <div class="nav-container">
+            <span class="logo">🇧🇩 <b>BD</b> Skill & Job Portal</span>
+            <div class="nav-actions">
+                <button class="saved-toggle-btn" onclick="toggleSavedView()" id="savedViewBtn">❤️ সেভ করা (<span id="savedCount">0</span>)</button>
+                <button class="admin-login-btn" onclick="openAdminModal()" id="adminBtn">🔐 অ্যাডমিন</button>
+            </div>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <div class="hero-content">
+            <h1>দেশের সকল সরকারি-বেসরকারি ট্রেনিং ও চাকরির খবর এক ঠিকানায়</h1>
+            <p>যুব উন্নয়ন, বিটাক, সেইপ (SEIP), আইটি প্রশিক্ষণ এবং সর্বশেষ চাকরির সার্কুলার খুঁজুন সহজেই</p>
+            
+            <div class="hero-stats">
+                <div class="stat-pill">📚 মোট সুযোগ: <b id="totalCount">0</b>টি</div>
+                <div class="stat-pill">🏛️ সরকারি ট্রেনিং: <b id="govtCount">0</b>টি</div>
+                <div class="stat-pill">💼 চাকরি ও আইটি: <b id="jobCount">0</b>টি</div>
+            </div>
+
+            <div id="adminControls" class="admin-bar hidden">
+                <button id="botBtn" class="bot-btn" onclick="triggerBot()">🤖 বট দিয়ে নতুন তথ্য আনুন</button>
                 <button class="add-btn" onclick="toggleForm()">➕ নতুন পোস্ট দিন</button>
+                <button class="logout-admin-btn" onclick="adminLogout()">লগআউট</button>
             </div>
             <p id="botStatus" class="bot-status"></p>
         </div>
     </header>
 
     <main class="container">
-        <!-- নতুন পোস্ট দেওয়ার ফর্ম (ডিফল্টভাবে লুকানো থাকবে) -->
         <div id="postForm" class="post-form hidden">
-            <h3>নতুন ট্রেনিং বা চাকরির তথ্য যুক্ত করুন</h3>
-            <input type="text" id="title" placeholder="ট্রেনিং বা চাকরির শিরোনাম লিখুন...">
+            <h3>✍️ নতুন ট্রেনিং বা চাকরির সার্কুলার যোগ করুন</h3>
+            <input type="text" id="title" placeholder="শিরোনাম লিখুন (যেমন: ফ্রি ওয়েব ডিজাইন কোর্স)...">
             <div class="form-grid">
                 <select id="category">
                     <option value="সরকারি ট্রেনিং">🏛️ সরকারি ট্রেনিং</option>
@@ -31,29 +48,43 @@
                     <option value="চাকরি">💼 চাকরি</option>
                     <option value="কারিগরি প্রশিক্ষণ">🛠️ কারিগরি প্রশিক্ষণ</option>
                 </select>
-                <input type="text" id="organization" placeholder="প্রতিষ্ঠানের নাম (যেমন: যুব উন্নয়ন)">
-                <input type="text" id="location" placeholder="স্থান / জেলা (যেমন: গাজীপুর / অনলাইন)">
+                <input type="text" id="organization" placeholder="প্রতিষ্ঠানের নাম">
+                <input type="text" id="location" placeholder="জেলা / স্থান">
                 <input type="text" id="deadline" placeholder="আবেদনের শেষ সময়">
-                <input type="url" id="link" placeholder="আবেদনের ওয়েবসাইট লিংক (https://...)">
+                <input type="url" id="link" placeholder="আবেদনের লিংক (https://...)">
             </div>
             <button class="submit-btn" onclick="addManualPost()">পাবলিশ করুন</button>
         </div>
 
-        <!-- সার্চ এবং ফিল্টার বার -->
         <div class="search-section">
-            <input type="text" id="searchInput" placeholder="🔍 ট্রেনিং, জেলা বা প্রতিষ্ঠানের নাম লিখুন..." oninput="filterPosts()">
+            <input type="text" id="searchInput" placeholder="🔍 কোর্সের নাম, জেলা বা প্রতিষ্ঠান লিখে খুঁজুন..." oninput="filterPosts()">
             <select id="categoryFilter" onchange="filterPosts()">
                 <option value="all">সকল ক্যাটাগরি</option>
-                <option value="সরকারি ট্রেনিং">সরকারি ট্রেনিং</option>
-                <option value="ফ্রি আইটি ও জব">ফ্রি আইটি ও জব</option>
-                <option value="চাকরি">চাকরি</option>
-                <option value="কারিগরি প্রশিক্ষণ">কারিগরি প্রশিক্ষণ</option>
+                <option value="সরকারি ট্রেনিং">🏛️ সরকারি ট্রেনিং</option>
+                <option value="ফ্রি আইটি ও জব">💻 ফ্রি আইটি ও জব</option>
+                <option value="চাকরি">💼 চাকরি</option>
+                <option value="কারিগরি প্রশিক্ষণ">🛠️ কারিগরি প্রশিক্ষণ</option>
             </select>
         </div>
 
-        <!-- পোস্ট লিস্ট কার্ড -->
         <div id="postsContainer" class="posts-grid"></div>
     </main>
+
+    <div id="adminModal" class="modal hidden">
+        <div class="modal-box">
+            <h3>🔐 অ্যাডমিন লগইন</h3>
+            <p>বট পরিচালনা ও পোস্ট করার জন্য পাসওয়ার্ড দিন</p>
+            <input type="password" id="adminPassInput" placeholder="অ্যাডমিন পাসওয়ার্ড...">
+            <div class="modal-btns">
+                <button onclick="verifyAdmin()" class="submit-btn">প্রবেশ করুন</button>
+                <button onclick="closeAdminModal()" class="cancel-btn">বাতিল</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>© ২০২৬ বাংলাদেশ ট্রেনিং ও জব পোর্টাল | দেশের তরুণদের দক্ষতা উন্নয়নে নিবেদিত</p>
+    </footer>
 
     <script src="app.js"></script>
 </body>
