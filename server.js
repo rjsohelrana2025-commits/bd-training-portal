@@ -32,6 +32,14 @@ async function runAutoBot() {
     let addedCount = 0;
 
     const sources = [
+            const sources = [
+        { url: 'https://bdjobs.com', cat: 'চাকরি', org: 'Bdjobs.com' },
+        { url: 'https://weworkremotely.com', cat: 'ফ্রি আইটি ও জব', org: 'Remote Tech' },
+        { url: 'https://remotive.com', cat: 'ফ্রি আইটি ও জব', org: 'Remotive Portal' },
+        // নিচের মতো করে নতুন সোর্স যোগ করুন:
+        { url: 'https://prothomalo.com', cat: 'চাকরি', org: 'প্রথম আলো' }
+    ];
+
         { url: 'https://bdjobs.com', cat: 'চাকরি', org: 'Bdjobs.com' },
         { url: 'https://weworkremotely.com', cat: 'ফ্রি আইটি ও জব', org: 'Remote Tech' },
         { url: 'https://remotive.com', cat: 'ফ্রি আইটি ও জব', org: 'Remotive Portal' }
