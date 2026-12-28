@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>বাংলাদেশ ট্রেনিং ও জব পোর্টাল (AI Powered)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>🇧🇩 বাংলাদেশ ট্রেনিং ও জব পোর্টাল</h1>
+            <p>দেশের সকল সরকারি-বেসরকারি ট্রেনিং ও চাকরির খবর এক জায়গায়</p>
+            <div class="header-btns">
+                <button id="botBtn" class="bot-btn" onclick="triggerBot()">🤖 বট দিয়ে নতুন তথ্য খুঁজুন</button>
+                <button class="add-btn" onclick="toggleForm()">➕ নতুন পোস্ট দিন</button>
+            </div>
+            <p id="botStatus" class="bot-status"></p>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- নতুন পোস্ট দেওয়ার ফর্ম (ডিফল্টভাবে লুকানো থাকবে) -->
+        <div id="postForm" class="post-form hidden">
+            <h3>নতুন ট্রেনিং বা চাকরির তথ্য যুক্ত করুন</h3>
+            <input type="text" id="title" placeholder="ট্রেনিং বা চাকরির শিরোনাম লিখুন...">
+            <div class="form-grid">
+                <select id="category">
+                    <option value="সরকারি ট্রেনিং">🏛️ সরকারি ট্রেনিং</option>
+                    <option value="ফ্রি আইটি ও জব">💻 ফ্রি আইটি ও জব</option>
+                    <option value="চাকরি">💼 চাকরি</option>
+                    <option value="কারিগরি প্রশিক্ষণ">🛠️ কারিগরি প্রশিক্ষণ</option>
+                </select>
+                <input type="text" id="organization" placeholder="প্রতিষ্ঠানের নাম (যেমন: যুব উন্নয়ন)">
+                <input type="text" id="location" placeholder="স্থান / জেলা (যেমন: গাজীপুর / অনলাইন)">
+                <input type="text" id="deadline" placeholder="আবেদনের শেষ সময়">
+                <input type="url" id="link" placeholder="আবেদনের ওয়েবসাইট লিংক (https://...)">
+            </div>
+            <button class="submit-btn" onclick="addManualPost()">পাবলিশ করুন</button>
+        </div>
+
+        <!-- সার্চ এবং ফিল্টার বার -->
+        <div class="search-section">
+            <input type="text" id="searchInput" placeholder="🔍 ট্রেনিং, জেলা বা প্রতিষ্ঠানের নাম লিখুন..." oninput="filterPosts()">
+            <select id="categoryFilter" onchange="filterPosts()">
+                <option value="all">সকল ক্যাটাগরি</option>
+                <option value="সরকারি ট্রেনিং">সরকারি ট্রেনিং</option>
+                <option value="ফ্রি আইটি ও জব">ফ্রি আইটি ও জব</option>
+                <option value="চাকরি">চাকরি</option>
+                <option value="কারিগরি প্রশিক্ষণ">কারিগরি প্রশিক্ষণ</option>
+            </select>
+        </div>
+
+        <!-- পোস্ট লিস্ট কার্ড -->
+        <div id="postsContainer" class="posts-grid"></div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

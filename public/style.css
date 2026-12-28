@@ -1,0 +1,117 @@
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+
+body { background-color: #f3f4f6; color: #1f2937; }
+
+header {
+    background: linear-gradient(135deg, #065f46, #047857);
+    color: white;
+    padding: 35px 20px;
+    text-align: center;
+}
+
+.header-content { max-width: 900px; margin: 0 auto; }
+header h1 { font-size: 28px; margin-bottom: 8px; }
+header p { font-size: 15px; opacity: 0.9; margin-bottom: 20px; }
+
+.header-btns { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+
+button {
+    padding: 11px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.bot-btn { background-color: #f59e0b; color: #111827; }
+.bot-btn:hover { background-color: #d97706; }
+.bot-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.add-btn { background-color: #ffffff; color: #065f46; }
+.add-btn:hover { background-color: #e5e7eb; }
+
+.bot-status { margin-top: 12px; font-size: 14px; font-weight: bold; color: #fde68a; }
+
+.container { max-width: 900px; margin: 25px auto; padding: 0 15px; }
+
+.hidden { display: none !important; }
+
+/* ফর্ম ডিজাইন */
+.post-form {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    margin-bottom: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+
+input, select {
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+}
+
+input:focus, select:focus { border-color: #059669; }
+
+.submit-btn { background-color: #059669; color: white; }
+.submit-btn:hover { background-color: #047857; }
+
+/* সার্চ বার */
+.search-section {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+}
+
+#searchInput { flex: 2 1 250px; }
+#categoryFilter { flex: 1 1 180px; }
+
+/* কার্ড গ্রিড */
+.posts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 18px;
+}
+
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-top: 4px solid #059669;
+}
+
+.card-badges { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 12px; }
+.cat-tag { background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+.source-tag { color: #6b7280; font-weight: 500; }
+
+.card h3 { font-size: 17px; margin-bottom: 12px; line-height: 1.4; color: #111827; }
+
+.card-details { font-size: 13px; color: #4b5563; display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+
+.apply-link {
+    display: block;
+    text-align: center;
+    background-color: #059669;
+    color: white;
+    text-decoration: none;
+    padding: 10px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.apply-link:hover { background-color: #047857; }
