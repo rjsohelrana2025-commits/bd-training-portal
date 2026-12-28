@@ -73,6 +73,16 @@ async function runAutoBot() {
 
     const bdGovtTrainings = [
         {
+                    {
+            title: 'নতুন ট্রেনিংয়ের নাম লিখুন',
+            category: 'সরকারি ট্রেনিং',
+            organization: 'প্রতিষ্ঠানের নাম',
+            location: 'গাজীপুর / সারাদেশ',
+            deadline: 'আবেদনের শেষ তারিখ',
+            link: 'https://website-link.gov.bd',
+            source: '🤖 AI Auto-Bot'
+        },
+
             title: 'যুব উন্নয়ন অধিদপ্তর: ফ্রি কম্পিউটার, গ্রাফিক্স ও ফ্রিল্যান্সিং প্রশিক্ষণ',
             category: 'সরকারি ট্রেনিং',
             organization: 'যুব উন্নয়ন অধিদপ্তর (DYD)',
