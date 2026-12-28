@@ -34,7 +34,7 @@ async function verifyAdmin() {
         updateAdminUI();
         renderPosts(allPosts);
     } else {
-        alert('ভুল পাসওয়ার্ড! সঠিক অ্যাডমিন পাসওয়ার্ড দিন।');
+        alert('ভুল পাসওয়ার্ড!');
     }
 }
 
@@ -80,13 +80,14 @@ function renderPosts(posts) {
     container.innerHTML = '';
 
     if (posts.length === 0) {
-        container.innerHTML = '<p style="text-align:center; grid-column: 1/-1; color:#64748b; padding:30px;">কোনো তথ্য পাওয়া যায়নি।</p>';
+        container.innerHTML = '<p style="text-align:center; grid-column: 1/-1; color:#64748b; padding:30px;">কোনো সার্কুলার পাওয়া যায়নি।</p>';
         return;
     }
 
     posts.forEach(post => {
         const isSaved = savedIds.includes(post.id);
         const delButton = adminPassword ? `<button class="del-btn" onclick="deletePost(${post.id})">🗑️</button>` : '';
+        const previewText = post.fullDetails || 'বিস্তারিত জানতে নিচের বাটনে ক্লিক করে পুরো সার্কুলারটি পড়ুন।';
 
         const card = document.createElement('div');
         card.className = 'card';
@@ -97,6 +98,7 @@ function renderPosts(posts) {
                     <span class="source-tag">${post.source}</span>
                 </div>
                 <h3>${post.title}</h3>
+                <p class="card-excerpt">${previewText}</p>
                 <div class="card-details">
                     <span>🏢 <b>প্রতিষ্ঠান:</b> ${post.organization || 'উল্লেখ নেই'}</span>
                     <span>📍 <b>স্থান:</b> ${post.location || 'বাংলাদেশ'}</span>
@@ -104,12 +106,12 @@ function renderPosts(posts) {
                 </div>
             </div>
             <div class="card-footer">
-                <a href="${post.link || '#'}" target="_blank" class="apply-link">বিস্তারিত ও আবেদন করুন ↗</a>
+                <button class="apply-link" onclick="openArticle(${post.id})">📖 পুরো সার্কুলার পড়ুন</button>
                 <div class="action-row">
                     <button class="action-btn ${isSaved ? 'saved' : ''}" onclick="toggleSave(${post.id})">
                         ${isSaved ? '❤️ সেভ করা' : '🤍 সেভ করুন'}
                     </button>
-                    <button class="action-btn" onclick="sharePost('${post.title.replace(/'/g, "")}', '${post.link || window.location.href}')">
+                    <button class="action-btn" onclick="sharePost('${post.title.replace(/'/g, "")}')">
                         📤 শেয়ার
                     </button>
                     ${delButton}
@@ -120,12 +122,30 @@ function renderPosts(posts) {
     });
 }
 
+// বিস্তারিত সার্কুলার পপ-আপ খোলা
+function openArticle(id) {
+    const post = allPosts.find(p => p.id === id);
+    if (!post) return;
+
+    document.getElementById('artCategory').innerText = post.category;
+    document.getElementById('artTitle').innerText = post.title;
+    document.getElementById('artOrg').innerText = post.organization || 'উল্লেখ নেই';
+    document.getElementById('artLoc').innerText = post.location || 'বাংলাদেশ';
+    document.getElementById('artDeadline').innerText = post.deadline || 'চলমান';
+    document.getElementById('artDate').innerText = post.date || 'সাম্প্রতিক';
+    document.getElementById('artBody').innerText = post.fullDetails || post.title;
+    document.getElementById('artLink').href = post.link || '#';
+
+    document.getElementById('articleModal').classList.remove('hidden');
+}
+
+function closeArticleModal() {
+    document.getElementById('articleModal').classList.add('hidden');
+}
+
 function toggleSave(id) {
-    if (savedIds.includes(id)) {
-        savedIds = savedIds.filter(item => item !== id);
-    } else {
-        savedIds.push(id);
-    }
+    if (savedIds.includes(id)) savedIds = savedIds.filter(item => item !== id);
+    else savedIds.push(id);
     localStorage.setItem('savedPosts', JSON.stringify(savedIds));
     updateSavedCount();
     filterPosts();
@@ -141,13 +161,13 @@ function toggleSavedView() {
     filterPosts();
 }
 
-function sharePost(title, url) {
-    const shareText = `${title}\nবিস্তারিত দেখুন আমাদের পোর্টালে: ${window.location.href}`;
+function sharePost(title) {
+    const shareText = `${title}\nবিস্তারিত সার্কুলার পড়ুন আমাদের পোর্টালে: ${window.location.href}`;
     if (navigator.share) {
         navigator.share({ title, text: shareText, url: window.location.href });
     } else {
         navigator.clipboard.writeText(shareText);
-        alert('লিংক ও তথ্য কপি হয়েছে! এখন ফেসবুক বা মেসেঞ্জারে পেস্ট করে শেয়ার করুন।');
+        alert('সার্কুলারের তথ্য ও লিংক কপি হয়েছে! এখন ফেসবুক বা মেসেঞ্জারে শেয়ার করুন।');
     }
 }
 
@@ -156,8 +176,8 @@ async function triggerBot() {
     const status = document.getElementById('botStatus');
     
     btn.disabled = true;
-    btn.innerText = '⏳ বট খুঁজছে...';
-    status.innerText = 'নতুন ট্রেনিং ও জব সোর্স স্ক্যান করা হচ্ছে...';
+    btn.innerText = '⏳ AI সার্কুলার লিখছে...';
+    status.innerText = 'বিভিন্ন ওয়েবসাইট থেকে সার্কুলার সংগ্রহ করে AI বিস্তারিত লিখছে (৩০-৪০ সেকেন্ড লাগতে পারে)...';
 
     const res = await fetch('/api/run-bot', {
         method: 'POST',
@@ -169,7 +189,7 @@ async function triggerBot() {
     loadPosts();
 
     btn.disabled = false;
-    btn.innerText = '🤖 বট দিয়ে নতুন তথ্য আনুন';
+    btn.innerText = '🤖 AI বট দিয়ে নতুন সার্কুলার আনুন';
 }
 
 async function addManualPost() {
@@ -178,6 +198,7 @@ async function addManualPost() {
     const organization = document.getElementById('organization').value.trim();
     const location = document.getElementById('location').value.trim();
     const deadline = document.getElementById('deadline').value.trim();
+    const fullDetails = document.getElementById('fullDetails').value.trim();
     const link = document.getElementById('link').value.trim();
 
     if (!title) return alert('দয়া করে শিরোনাম লিখুন!');
@@ -185,13 +206,14 @@ async function addManualPost() {
     await fetch('/api/posts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: adminPassword, title, category, organization, location, deadline, link })
+        body: JSON.stringify({ password: adminPassword, title, category, organization, location, deadline, fullDetails, link })
     });
 
     document.getElementById('title').value = '';
     document.getElementById('organization').value = '';
     document.getElementById('location').value = '';
     document.getElementById('deadline').value = '';
+    document.getElementById('fullDetails').value = '';
     document.getElementById('link').value = '';
     
     toggleForm();
@@ -199,7 +221,7 @@ async function addManualPost() {
 }
 
 async function deletePost(id) {
-    if (!confirm('আপনি কি নিশ্চিতভাবে এই পোস্টটি মুছে ফেলতে চান?')) return;
+    if (!confirm('আপনি কি নিশ্চিতভাবে এই সার্কুলারটি মুছে ফেলতে চান?')) return;
     await fetch(`/api/posts/${id}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
